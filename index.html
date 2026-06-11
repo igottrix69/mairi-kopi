@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mairi Kopi — Command Center</title>
+<meta name="description" content="Mairi Kopi legal practice command center">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ====================== PIN LOCK SCREEN ====================== -->
+<div id="lockScreen" class="lock-screen">
+  <div class="lock-card">
+    <div class="lock-logo">MK</div>
+    <h1>Mairi Kopi</h1>
+    <p class="lock-sub">Command Center &middot; Enter PIN to unlock</p>
+    <div class="pin-dots" id="pinDots">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <p id="pinError" class="pin-error"></p>
+    <div class="pin-pad">
+      <button class="pin-key" data-key="1">1</button>
+      <button class="pin-key" data-key="2">2</button>
+      <button class="pin-key" data-key="3">3</button>
+      <button class="pin-key" data-key="4">4</button>
+      <button class="pin-key" data-key="5">5</button>
+      <button class="pin-key" data-key="6">6</button>
+      <button class="pin-key" data-key="7">7</button>
+      <button class="pin-key" data-key="8">8</button>
+      <button class="pin-key" data-key="9">9</button>
+      <button class="pin-key pin-key-ghost" data-key="clear">C</button>
+      <button class="pin-key" data-key="0">0</button>
+      <button class="pin-key pin-key-ghost" data-key="back">&#9003;</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====================== APP SHELL ====================== -->
+<div id="app" class="app hidden">
+
+  <aside class="sidebar">
+    <button class="brand" id="brandHome" title="Home">
+      <span class="brand-logo">MK</span>
+      <span class="brand-text">
+        <strong>Mairi Kopi</strong>
+        <small>Command Center</small>
+      </span>
+    </button>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard"><span class="nav-ico">&#9632;</span> Dashboard</button>
+      <button class="nav-item" data-view="cases"><span class="nav-ico">&#9878;</span> Cases</button>
+      <button class="nav-item" data-view="diary"><span class="nav-ico">&#128197;</span> Court Diary</button>
+      <button class="nav-item" data-view="meetings"><span class="nav-ico">&#10003;</span> Meetings &amp; Tasks <span id="navUrgentDot" class="nav-dot hidden"></span></button>
+      <button class="nav-item" data-view="time"><span class="nav-ico">&#9201;</span> Time &amp; Billing</button>
+      <button class="nav-item" data-view="reports"><span class="nav-ico">&#128196;</span> Weekly Reports <span id="navReportDot" class="nav-dot hidden"></span></button>
+      <button class="nav-item" data-view="settings"><span class="nav-ico">&#9881;</span> Settings</button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <button id="lockBtn" class="btn btn-ghost btn-block">&#128274; Lock</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h2 id="viewTitle">Dashboard</h2>
+        <p id="todayLine" class="muted"></p>
+      </div>
+      <div class="topbar-actions">
+        <button id="reportBell" class="bell hidden" title="Weekly report due">&#128276;<span class="bell-dot"></span></button>
+        <button id="quickAddCase" class="btn btn-primary">+ New Case</button>
+      </div>
+    </header>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section id="view-dashboard" class="view">
+      <div id="reportBanner" class="banner hidden">
+        <div>
+          <strong>&#128276; Weekly report due</strong>
+          <span id="reportBannerText"></span>
+        </div>
+        <button class="btn btn-primary" id="bannerCreateReport">Create report now</button>
+      </div>
+
+      <div class="stat-grid" id="statGrid"></div>
+
+      <div class="chart-grid">
+        <div class="card">
+          <h3>Case Status</h3>
+          <div class="chart-box"><canvas id="chartStatus"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Caseload by Practice Area</h3>
+          <div class="chart-box"><canvas id="chartArea"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Weekly Activity (last 6 weeks)</h3>
+          <div class="chart-box"><canvas id="chartActivity"></canvas></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><h3>Upcoming Court Dates</h3><button class="btn btn-ghost btn-sm" data-goto="diary">View diary &rarr;</button></div>
+          <div id="dashCourtDates"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Today &amp; Urgent</h3><button class="btn btn-ghost btn-sm" data-goto="meetings">All tasks &rarr;</button></div>
+          <div id="dashToday"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CASES ============ -->
+    <section id="view-cases" class="view hidden">
+      <div class="toolbar">
+        <input type="search" id="caseSearch" class="input" placeholder="Search cases, clients, case numbers&hellip;">
+        <select id="caseStatusFilter" class="input">
+          <option value="">All statuses</option>
+          <option>Open</option>
+          <option>Awaiting Judgment</option>
+          <option>Settled</option>
+          <option>Won</option>
+          <option>Lost</option>
+          <option>Closed</option>
+        </select>
+        <button class="btn btn-primary" id="addCaseBtn">+ New Case</button>
+      </div>
+      <div class="chips" id="caseDueChips">
+        <button class="chip active" data-due="all">All</button>
+        <button class="chip chip-danger" data-due="overdue">Overdue</button>
+        <button class="chip" data-due="week">Due this week</button>
+        <button class="chip" data-due="nextweek">Next week</button>
+        <button class="chip" data-due="month">This month</button>
+        <button class="chip" data-due="nextmonth">Next month</button>
+      </div>
+      <div class="seg" id="caseViewSeg">
+        <button class="seg-btn active" data-cview="cards">&#9878; Cases</button>
+        <button class="seg-btn" data-cview="actions">&#9658; Next Action Queue</button>
+      </div>
+      <div id="caseList"></div>
+    </section>
+
+    <!-- ============ COURT DIARY ============ -->
+    <section id="view-diary" class="view hidden">
+      <p class="muted" style="margin-bottom:14px">Every court date, deadline and meeting in one chronological diary.</p>
+      <div id="diaryList"></div>
+    </section>
+
+    <!-- ============ MEETINGS & TASKS ============ -->
+    <section id="view-meetings" class="view hidden">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><h3>Meetings</h3><button class="btn btn-primary btn-sm" id="addMeetingBtn">+ Meeting</button></div>
+          <div class="chips chips-sm" id="meetingChips">
+            <button class="chip active" data-mf="upcoming">Upcoming</button>
+            <button class="chip" data-mf="today">Today</button>
+            <button class="chip" data-mf="past">Past</button>
+            <button class="chip" data-mf="all">All</button>
+          </div>
+          <div id="meetingList"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Tasks</h3><button class="btn btn-primary btn-sm" id="addTaskBtn">+ Task</button></div>
+          <div class="chips chips-sm" id="taskChips">
+            <button class="chip active" data-tf="open">Open</button>
+            <button class="chip chip-danger" data-tf="urgent">&#9888; Urgent</button>
+            <button class="chip" data-tf="today">Due today</button>
+            <button class="chip" data-tf="done">Completed</button>
+          </div>
+          <div id="taskList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TIME & BILLING ============ -->
+    <section id="view-time" class="view hidden">
+      <div class="stat-grid" id="timeStats"></div>
+      <div class="two-col">
+        <div class="card">
+          <h3>Log Time</h3>
+          <form id="timeForm" class="form">
+            <label>Case
+              <select id="timeCase" class="input" required></select>
+            </label>
+            <div class="form-row">
+              <label>Date <input type="date" id="timeDate" class="input" required></label>
+              <label>Hours <input type="number" id="timeHours" class="input" min="0.1" step="0.1" placeholder="1.5" required></label>
+            </div>
+            <label>Description <input type="text" id="timeDesc" class="input" placeholder="Drafted affidavit, court appearance&hellip;" required></label>
+            <label class="check"><input type="checkbox" id="timeBillable" checked> Billable</label>
+            <button class="btn btn-primary" type="submit">Add entry</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Recent Entries</h3></div>
+          <div id="timeList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ WEEKLY REPORTS ============ -->
+    <section id="view-reports" class="view hidden">
+      <div id="reportStatusCard" class="card report-status"></div>
+      <div class="card">
+        <div class="card-head"><h3>Report Archive</h3></div>
+        <div id="reportList"></div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section id="view-settings" class="view hidden">
+      <div class="two-col">
+        <div class="card">
+          <h3>Security</h3>
+          <p class="muted">Change the 4-digit PIN used to unlock the dashboard.</p>
+          <form id="pinForm" class="form">
+            <label>Current PIN <input type="password" id="pinCurrent" class="input" maxlength="4" inputmode="numeric" pattern="\d{4}" required></label>
+            <label>New PIN <input type="password" id="pinNew" class="input" maxlength="4" inputmode="numeric" pattern="\d{4}" required></label>
+            <label>Confirm new PIN <input type="password" id="pinConfirm" class="input" maxlength="4" inputmode="numeric" pattern="\d{4}" required></label>
+            <button class="btn btn-primary" type="submit">Update PIN</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Billing</h3>
+          <form id="rateForm" class="form">
+            <label>Hourly rate (PGK) <input type="number" id="rateInput" class="input" min="0" step="10"></label>
+            <button class="btn btn-primary" type="submit">Save rate</button>
+          </form>
+          <hr class="rule">
+          <h3>Data</h3>
+          <p class="muted">Data is stored in this browser. Back it up regularly.</p>
+          <div class="btn-row">
+            <button class="btn btn-ghost" id="exportBtn">&#11015; Export backup</button>
+            <button class="btn btn-ghost" id="importBtn">&#11014; Import backup</button>
+            <input type="file" id="importFile" accept="application/json" class="hidden">
+          </div>
+          <hr class="rule">
+          <button class="btn btn-danger" id="resetBtn">Reset all data</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ====================== MODALS ====================== -->
+<div id="modalOverlay" class="modal-overlay hidden">
+  <div class="modal" id="modalBox">
+    <div class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button class="modal-close" id="modalClose">&times;</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
